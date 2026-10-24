@@ -20,7 +20,7 @@ export function useCartQuote(items: CartLine[]) {
   const { token } = useAuth();
   const key = JSON.stringify([
     token,
-    items.map((l) => [l.productId, l.weight, l.qty, l.variantId]),
+    items.map((l) => [l.productId, l.weight, l.qty, l.variantId, l.sellingUnitId ?? null]),
   ]);
   const [result, setResult] = useState<{ key: string; quote: CartQuote | null } | null>(null);
 
@@ -34,6 +34,7 @@ export function useCartQuote(items: CartLine[]) {
           weight: l.weight,
           quantity: l.qty,
           variant_id: l.variantId,
+          selling_unit_id: l.sellingUnitId ?? null,
         })),
         controller.signal,
       )

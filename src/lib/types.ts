@@ -22,6 +22,18 @@ export interface ProductVariant {
 
 export type PricingMode = "variable_weight" | "fixed_quantity" | "fixed_weight";
 
+export interface SellingUnit {
+  id: number;
+  /** Machine-ish name ("crate", "dozen", "piece") — used on cart lines. */
+  name: string;
+  /** Display label ("Crate"). */
+  label: string;
+  factor: string;
+  is_default: boolean;
+  /** This unit's own price (not base price × factor). */
+  price: string;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -50,6 +62,13 @@ export interface Product {
   starting_weight_label: string | null;
   locked_total_price: string | null;
   created_at: string;
+  /** Only fixed_quantity products can have rows; [] otherwise. */
+  selling_units: SellingUnit[];
+  base_unit_label: string | null;
+  /** 1 for fixed_quantity, null otherwise. */
+  min_quantity: number | null;
+  /** Same as weight_step for variable_weight, null otherwise. */
+  step_quantity: string | null;
 }
 
 export interface PaginatedResponse<T> {
@@ -105,6 +124,8 @@ export interface QuoteLineOk {
   weight: string | null;
   quantity: number;
   variant_id: number | null;
+  selling_unit_id: number | null;
+  selling_unit_name: string | null;
   /** LINE totals (price × qty × weight), not unit prices. */
   normal_price: string;
   final_price: string;
@@ -127,4 +148,33 @@ export interface CartQuote {
   total: string;
   offers_applied: boolean;
   login_required_for_offers: boolean;
+}
+
+// ─── Order responses (POST /orders/, GET /profile/orders/) ─────
+
+export interface PricingSummary {
+  subtotal: string;
+  total_discount: string;
+  total: string;
+}
+
+export interface OrderLineError {
+  product_id: number;
+  error: string;
+}
+
+/** One line of a stored order's cart_snapshot. Orders placed before
+ * per-line pricing existed have only the first four keys. */
+export interface OrderSnapshotLine {
+  product_id: number;
+  weight: string | null;
+  qty: number;
+  variant_id: number | null;
+  selling_unit_id?: number | null;
+  selling_unit_name?: string | null;
+  normal_price?: string;
+  final_price?: string;
+  discount?: string;
+  offer_id?: number | null;
+  offer_title?: string | null;
 }

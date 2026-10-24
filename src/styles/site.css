@@ -6865,3 +6865,4 @@ ul { list-style: none; }
 .quote-savings-row span:last-child { color: #4a7c59; font-weight: 600; }
 .quote-login-notice { font-size: 0.8rem; margin: 6px 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(201,168,76,0.14); border: 1px dashed #c9a84c; color: #1a2f1e; }
 .quote-login-notice a { color: #1a2f1e; font-weight: 600; text-decoration: underline; }
+.qty-unit { font-size: 0.72rem; color: #8a9e8e; margin-left: 4px; }

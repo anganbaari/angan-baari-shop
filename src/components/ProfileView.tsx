@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { ApiValidationError } from "@/lib/api";
+import ConfirmDialog from "./ConfirmDialog";
 import {
   ApiSessionError,
   cancelOrder,
@@ -14,6 +15,7 @@ import {
   fetchLiveCoupons,
   fetchMyOrders,
   fetchWishlist,
+  hideOrder,
   reorderOrder,
   updateProfile,
   wishlistMoveToCart,
@@ -532,6 +534,25 @@ function timelineStepClass(status: OrderHistoryItem["status"], step: "pending" |
   return "";
 }
 
+/** Pairs each stored cart_snapshot line with its text from product_interest
+ * ("Name (2.00kg) x3, Name x1" — built in the same order as the snapshot),
+ * so a line can show its recorded price and unit. Returns null for orders
+ * without per-line prices, or when the two can't be matched one-to-one — the
+ * caller then shows the order exactly as before. */
+function pairOrderLines(order: OrderHistoryItem) {
+  const snapshot = order.cart_snapshot;
+  if (!snapshot || !snapshot.some((l) => l.final_price !== undefined)) return null;
+  const segments = order.product_interest.split(", ");
+  if (segments.length !== snapshot.length) return null;
+  return snapshot.map((line, i) => {
+    const match = segments[i].match(/^(.*) x(\d+)$/);
+    const label = match
+      ? `${match[1]} × ${match[2]}${line.selling_unit_name ? ` ${line.selling_unit_name}` : ""}`
+      : segments[i];
+    return { line, label };
+  });
+}
+
 function OrdersSection({
   addItem,
   onSessionExpired,
@@ -544,6 +565,7 @@ function OrdersSection({
   const router = useRouter();
   const [orders, setOrders] = useState<OrderHistoryItem[] | null>(null);
   const [busyIds, setBusyIds] = useState<Set<number>>(new Set());
+  const [removeTarget, setRemoveTarget] = useState<OrderHistoryItem | null>(null);
 
   useEffect(() => {
     fetchMyOrders()
@@ -574,6 +596,19 @@ function OrdersSection({
       if (!onSessionExpired(err)) showToast(err instanceof Error ? err.message : "Could not cancel this order right now.");
     } finally {
       setBusy(order.id, false);
+    }
+  }
+
+  async function handleRemove(order: OrderHistoryItem) {
+    setBusy(order.id, true);
+    try {
+      await hideOrder(order.id);
+      setOrders((prev) => (prev ? prev.filter((o) => o.id !== order.id) : prev));
+    } catch (err) {
+      if (!onSessionExpired(err)) showToast("Could not remove this order right now. Please try again.");
+    } finally {
+      setBusy(order.id, false);
+      setRemoveTarget(null);
     }
   }
 
@@ -619,6 +654,8 @@ function OrdersSection({
       ) : (
         orders.map((order) => {
           const busy = busyIds.has(order.id);
+          const pairs = pairOrderLines(order);
+          const summary = order.pricing_summary ?? null;
           return (
             <div className={`order-card status-${order.status}`} key={order.id}>
               <div className="order-top">
@@ -634,10 +671,32 @@ function OrdersSection({
                 </span>
                 <span className={`order-status status-${order.status}`}>{order.status_display}</span>
               </div>
-              <div className="order-product">
-                <i className="fas fa-box" style={{ color: "var(--moss)", marginRight: 6 }} />
-                {order.product_interest}
-              </div>
+              {pairs ? (
+                <div className="order-lines">
+                  {pairs.map(({ line, label }, i) => (
+                    <div className="order-line" key={i}>
+                      <span>{label}</span>
+                      <span>
+                        {Number(line.discount) > 0 && <s className="order-line-old">Rs. {line.normal_price}</s>}
+                        Rs. {line.final_price}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="order-product">
+                  <i className="fas fa-box" style={{ color: "var(--moss)", marginRight: 6 }} />
+                  {order.product_interest}
+                </div>
+              )}
+              {summary && (
+                <div className="order-totals">
+                  {Number(summary.total_discount) > 0 && (
+                    <div className="order-total-discount">Discount − Rs. {summary.total_discount}</div>
+                  )}
+                  <div className="order-total-line">Total Rs. {summary.total}</div>
+                </div>
+              )}
               <div className="order-address">
                 <i className="fas fa-map-marker-alt" style={{ marginRight: 6 }} />
                 {order.address}
@@ -680,6 +739,14 @@ function OrdersSection({
                 </div>
               )}
 
+              {(order.status === "delivered" || order.status === "cancelled") && (
+                <div style={{ marginTop: 10 }}>
+                  <button type="button" className="remove-order-btn" disabled={busy} onClick={() => setRemoveTarget(order)}>
+                    <i className="fas fa-xmark" /> Remove
+                  </button>
+                </div>
+              )}
+
               {order.has_cart_snapshot && (
                 <div style={{ marginTop: 10 }}>
                   <button type="button" className="reorder-btn" disabled={busy} onClick={() => handleReorder(order)}>
@@ -690,6 +757,17 @@ function OrdersSection({
             </div>
           );
         })
+      )}
+
+      {removeTarget && (
+        <ConfirmDialog
+          message="Remove this order from your history?"
+          cancelLabel="Keep"
+          confirmLabel="Remove"
+          busy={busyIds.has(removeTarget.id)}
+          onCancel={() => setRemoveTarget(null)}
+          onConfirm={() => handleRemove(removeTarget)}
+        />
       )}
     </>
   );

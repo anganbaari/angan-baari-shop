@@ -10,8 +10,13 @@ interface Confirmation {
   name: string;
   email: string;
   address: string;
-  items: { name: string; qty: number; weight: string | null }[];
+  items: { name: string; qty: number; weight: string | null; unit?: string | null }[];
+  /** Fallback only: what checkout showed, used when the server sent no summary. */
   total: number;
+  /** What the server recorded for the order (POST /orders/ pricing_summary). */
+  pricingSummary?: { subtotal: string; total_discount: string; total: string } | null;
+  /** Products the server skipped while still placing the order. */
+  skipped?: string[];
 }
 
 /**
@@ -69,8 +74,13 @@ export default function OrderConfirmationPage() {
   }
 
   const productSummary = order.items
-    .map((i) => (i.weight ? `${i.name} (${i.weight}kg) x${i.qty}` : `${i.name} x${i.qty}`))
+    .map((i) => {
+      const qty = i.unit ? `${i.qty} ${i.unit}` : `${i.qty}`;
+      return i.weight ? `${i.name} (${i.weight}kg) x${qty}` : `${i.name} x${qty}`;
+    })
     .join(", ");
+  const summary = order.pricingSummary ?? null;
+  const skipped = order.skipped ?? [];
 
   return (
     <div className="success-wrap">
@@ -101,9 +111,21 @@ export default function OrderConfirmationPage() {
             <span className="order-label">Address</span>
             <span className="order-value">{order.address}</span>
           </div>
+          {summary && Number(summary.total_discount) > 0 && (
+            <>
+              <div className="order-row">
+                <span className="order-label">Subtotal</span>
+                <span className="order-value">Rs. {summary.subtotal}</span>
+              </div>
+              <div className="order-row">
+                <span className="order-label">Offer savings</span>
+                <span className="order-value">− Rs. {summary.total_discount}</span>
+              </div>
+            </>
+          )}
           <div className="order-row">
             <span className="order-label">Total</span>
-            <span className="order-value">Rs. {order.total.toFixed(2)}</span>
+            <span className="order-value">Rs. {summary ? summary.total : order.total.toFixed(2)}</span>
           </div>
           <div className="order-row">
             <span className="order-label">Status</span>
@@ -114,6 +136,13 @@ export default function OrderConfirmationPage() {
             </span>
           </div>
         </div>
+
+        {skipped.length > 0 && (
+          <p className="info-text" role="alert" style={{ color: "#c0392b" }}>
+            <i className="fas fa-circle-exclamation" />{" "}
+            {skipped.map((name) => `We couldn't add ${name} to your order`).join(". ")}. Please check it with us.
+          </p>
+        )}
 
         <p className="info-text">
           A confirmation email has been sent to <strong>{order.email}</strong>.

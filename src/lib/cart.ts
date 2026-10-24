@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { PricingMode, Product, ProductVariant } from "./types";
+import type { PricingMode, Product, ProductVariant, SellingUnit } from "./types";
 
 /**
  * Cart line shape deliberately mirrors the Django session cart built by
@@ -27,6 +27,10 @@ export interface CartLine {
   weightStep: string | null;
   weightUnitLabel: string | null;
   variantId: number | null;
+  /** fixed_quantity products sold in named units (crate / piece). Optional
+   * so lines saved in localStorage before this existed still type-check. */
+  sellingUnitId?: number | null;
+  sellingUnitName?: string | null;
 }
 
 const CART_KEY = "anganbaari.cart.v1";
@@ -44,7 +48,14 @@ export function formatWeight(raw: number | string, step: number | string): strin
 }
 
 /** Mirrors make_line_key()/resolve_cart_line() in shop/views.py. */
-function makeLineKey(product: Product, weight: string | null, variantId: number | null): string {
+function makeLineKey(
+  product: Product,
+  weight: string | null,
+  variantId: number | null,
+  unitId: number | null = null,
+): string {
+  // Each selling unit of a product is its own line ("1 crate" vs "3 piece").
+  if (unitId) return `${product.id}_u${unitId}`;
   if (product.pricing_mode === "fixed_weight" && variantId) return `${product.id}_v${variantId}`;
   if (weight) return `${product.id}_${weight}`;
   return String(product.id);
@@ -68,6 +79,8 @@ export interface AddOptions {
   weight?: string | null;
   qty?: number;
   variant?: ProductVariant | null;
+  /** fixed_quantity only: which selling unit `qty` counts. */
+  unit?: SellingUnit | null;
 }
 
 /** Builds a cart line from live API product data, applying the same
@@ -140,14 +153,16 @@ function buildLine(product: Product, options: AddOptions = {}): CartLine {
     };
   }
 
-  // fixed_quantity
+  // fixed_quantity — priced per the chosen selling unit's OWN price when one
+  // is given, otherwise the product's plain price_unit.
+  const unit = options.unit ?? null;
   return {
-    lineKey: makeLineKey(product, null, null),
+    lineKey: makeLineKey(product, null, null, unit?.id ?? null),
     productId: product.id,
     slug: product.slug,
     name: product.name,
-    price: product.price,
-    priceUnit: product.price_unit,
+    price: unit ? unit.price : product.price,
+    priceUnit: unit ? `per ${unit.name}` : product.price_unit,
     image: product.main_image,
     qty: Math.max(1, options.qty ?? 1),
     weight: null,
@@ -155,6 +170,8 @@ function buildLine(product: Product, options: AddOptions = {}): CartLine {
     weightStep: null,
     weightUnitLabel: null,
     variantId: null,
+    sellingUnitId: unit?.id ?? null,
+    sellingUnitName: unit?.name ?? null,
   };
 }
 

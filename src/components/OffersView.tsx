@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import type { ComboBundle, DiscountOffer } from "@/lib/types";
+import type { ComboBundle, DiscountOffer, Product } from "@/lib/types";
 import { fetchProductBySlug } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { fetchLiveCoupons, type Coupon } from "@/lib/profile";
+import QuantityPopup from "./QuantityPopup";
 
 // Prices come from the API as decimal strings ("102.00", "21015.0000");
 // Number() only drops the trailing zeros, nothing is rounded.
@@ -47,6 +48,7 @@ export default function OffersView({
 
   const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [popupProduct, setPopupProduct] = useState<Product | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   function showToast(text: string) {
     setToast(text);
@@ -71,9 +73,10 @@ export default function OffersView({
     });
   }
 
-  // Same add-to-cart as the product page, with its defaults (smallest
-  // weight step / cheapest size / quantity 1). The cart line carries the
-  // normal price; the offer price is applied by the server quote.
+  // Fetches the full product, then adds it: individual animals with the
+  // product page defaults (cheapest size), everything else via the quantity
+  // popup. The cart line carries the normal price; the offer price is
+  // applied by the server quote.
   async function handleAdd(offer: DiscountOffer) {
     if (busyId !== null) return;
     setBusyId(offer.id);
@@ -83,8 +86,13 @@ export default function OffersView({
         showToast("Sorry, this product is not available right now.");
         return;
       }
-      addItem(product);
-      showToast(`${offer.name} added to cart`);
+      if (product.pricing_mode === "fixed_weight") {
+        addItem(product);
+        showToast(`${offer.name} added to cart`);
+      } else {
+        // Weighed / counted products ask for the quantity first.
+        setPopupProduct(product);
+      }
     } catch {
       showToast("Could not add this item right now — please try again.");
     } finally {
@@ -265,6 +273,17 @@ export default function OffersView({
           </>
         )}
       </div>
+
+      {popupProduct && (
+        <QuantityPopup
+          product={popupProduct}
+          onClose={() => setPopupProduct(null)}
+          onAdd={(options) => {
+            addItem(popupProduct, options);
+            showToast(`${popupProduct.name} added to cart`);
+          }}
+        />
+      )}
 
       <div className={`ofr-toast${toast ? " show" : ""}`} role="status">
         <i className="fas fa-check-circle" /> <span>{toast}</span>

@@ -162,3 +162,15 @@
             .order-card { padding: 16px; }
             .order-top { flex-direction: column; align-items: flex-start; gap: 6px; }
         }
+
+        /* Recorded per-line prices, totals and "Remove" on My Orders */
+        .order-lines { margin-bottom: 6px; }
+        .order-line { display: flex; justify-content: space-between; gap: 10px; font-size: 0.86rem; color: var(--text-body); padding: 3px 0; }
+        .order-line > span:last-child { white-space: nowrap; font-weight: 500; color: var(--forest); }
+        .order-line-old { color: #b0b8b0; font-weight: 400; margin-right: 6px; }
+        .order-totals { text-align: right; margin: 6px 0; font-size: 0.88rem; }
+        .order-total-discount { color: #4a7c59; font-size: 0.8rem; }
+        .order-total-line { font-weight: 700; color: var(--forest); }
+        .remove-order-btn { font-size: 0.78rem; color: var(--text-muted); background: none; border: 1px solid var(--mist); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+        .remove-order-btn:hover { color: #c0392b; border-color: #c0392b; }
+        .remove-order-btn:disabled { opacity: 0.6; cursor: default; }

@@ -1,0 +1,44 @@
+/* Quantity popup + confirm dialog. Plain overlay, no blur, animations <= 100ms.
+   Classes are prefixed `pop-` so they can't collide with page stylesheets. */
+.pop-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(26,47,30,0.35); display: flex; align-items: center; justify-content: center; padding: 12px; animation: pop-fade 80ms linear; }
+@keyframes pop-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pop-overlay { animation: none; } }
+
+.pop-dialog { background: #fff; border-radius: 16px; width: 100%; max-width: 360px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; box-shadow: 0 10px 30px rgba(26,47,30,0.25); font-family: var(--font-body, 'DM Sans'), sans-serif; color: #1a2f1e; }
+.pop-title { font-family: var(--font-display, 'Cormorant Garamond'), serif; font-size: 1.25rem; line-height: 1.2; margin-bottom: 10px; }
+
+.pop-btn { min-height: 44px; padding: 0 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+.pop-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pop-btn-primary { background: #1a2f1e; color: #fff; flex: 1; }
+.pop-btn-secondary { background: #f3efe8; color: #1a2f1e; }
+.pop-btn-danger { background: #c0392b; color: #fff; }
+
+.pop-units, .pop-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pop-chip { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 50px; border: 1.5px solid #ddd8ce; background: #fff; color: #1a2f1e; font-size: 0.9rem; font-weight: 600; cursor: pointer; font-family: inherit; text-transform: capitalize; }
+.pop-chip.active { background: #1a2f1e; border-color: #1a2f1e; color: #c9a84c; }
+.pop-chip-quick { background: #f0f7f2; border-color: transparent; color: #4a7c59; text-transform: none; }
+
+.pop-display { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; background: #1a2f1e; color: #fff; border-radius: 12px; padding: 10px 16px; margin-bottom: 10px; min-height: 60px; }
+.pop-display-num { font-size: 2rem; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.pop-display-unit { font-size: 0.95rem; color: #c9a84c; }
+
+.pop-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.pop-key { min-height: 48px; border-radius: 10px; border: 1.5px solid #e8e2d8; background: #fff; font-size: 1.2rem; font-weight: 600; color: #1a2f1e; cursor: pointer; font-family: inherit; }
+.pop-key:active:not(:disabled) { background: #f0f7f2; }
+.pop-key:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.pop-estimate { font-size: 0.88rem; margin-bottom: 12px; min-height: 22px; }
+.pop-estimate b { color: #c0392b; font-size: 1rem; }
+.pop-estimate-note { color: #8a9e8e; font-size: 0.74rem; }
+.pop-snap { color: #8a6d1d; font-size: 0.74rem; margin-top: 2px; }
+
+.pop-actions, .pop-confirm-actions { display: flex; gap: 8px; }
+.pop-actions .pop-btn-secondary { flex: 0 0 auto; }
+.pop-confirm { max-width: 320px; }
+.pop-confirm-text { font-size: 1rem; margin: 4px 0 16px; line-height: 1.4; }
+.pop-confirm-actions .pop-btn { flex: 1; }
+
+@media (max-height: 640px) {
+  .pop-key { min-height: 44px; }
+  .pop-display { min-height: 52px; }
+}

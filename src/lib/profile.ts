@@ -1,4 +1,4 @@
-import type { PaginatedResponse, Product, ProductVariant } from "./types";
+import type { OrderSnapshotLine, PaginatedResponse, PricingSummary, Product, ProductVariant } from "./types";
 import { authFetch, ApiValidationError, extractApiErrorMessages } from "./api";
 
 // Wraps every /api/v1/ call the Profile page needs (orders, wishlist,
@@ -69,6 +69,11 @@ export interface OrderHistoryItem {
   address: string;
   can_cancel: boolean;
   has_cart_snapshot: boolean;
+  /** Per-line recorded prices; null/absent or without final_price on orders
+   * placed before per-line pricing existed. */
+  cart_snapshot?: OrderSnapshotLine[] | null;
+  /** Server-recorded totals; null for those older orders. */
+  pricing_summary?: PricingSummary | null;
 }
 
 export function fetchMyOrders(): Promise<OrderHistoryItem[]> {
@@ -79,6 +84,14 @@ export async function cancelOrder(orderId: number): Promise<OrderHistoryItem> {
   const response = await authFetch(`/orders/${orderId}/cancel/`, { method: "POST" });
   const data = await handleSimpleResponse<{ status: string; order: OrderHistoryItem }>(response);
   return data.order;
+}
+
+/** POST /profile/orders/<id>/hide/ — "remove from history" (Delivered or
+ * Cancelled only). The order stays in the database; it just stops being
+ * listed for this customer. */
+export async function hideOrder(orderId: number): Promise<void> {
+  const response = await authFetch(`/profile/orders/${orderId}/hide/`, { method: "POST" });
+  await handleSimpleResponse<{ status: string }>(response);
 }
 
 export interface ReorderItem {

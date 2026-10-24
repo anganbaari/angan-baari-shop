@@ -26,6 +26,9 @@ export default function CheckoutView({ recommendPool }: { recommendPool: Product
   const { items, hydrated, total: localTotal, addItem, clearCart } = useCart();
   const { quote, lineAt, errorAt } = useCartQuote(items);
   const total = quote ? Number(quote.total) : localTotal;
+  // A line the quote rejected (unavailable product/unit, bad weight…) is not
+  // submitted — the customer fixes it in the cart instead.
+  const hasLineError = items.some((_, index) => errorAt(index) !== null);
 
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -57,6 +60,10 @@ export default function CheckoutView({ recommendPool }: { recommendPool: Product
       setError("Your cart is empty.");
       return;
     }
+    if (hasLineError) {
+      setError("Some items in your order have a problem. Please fix them in your cart first.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -71,8 +78,17 @@ export default function CheckoutView({ recommendPool }: { recommendPool: Product
           qty: line.qty,
           weight: line.weight,
           variant_id: line.variantId,
+          selling_unit_id: line.sellingUnitId ?? null,
         })),
       });
+
+      // The server can place the order but skip a bad line, reporting it in
+      // `errors` (by product id only) — resolve names from the cart now,
+      // before it is cleared, and don't list skipped products as ordered.
+      const skippedIds = new Set((result.errors ?? []).map((e) => e.product_id));
+      const skippedNames = [
+        ...new Set(items.filter((line) => skippedIds.has(line.productId)).map((line) => line.name)),
+      ];
 
       // Stash what the confirmation page needs before the cart is cleared.
       try {
@@ -83,8 +99,19 @@ export default function CheckoutView({ recommendPool }: { recommendPool: Product
             name: form.name.trim(),
             email: form.email.trim(),
             address: form.address.trim(),
-            items: items.map((line) => ({ name: line.name, qty: line.qty, weight: line.weight })),
+            items: items
+              .filter((line) => !skippedIds.has(line.productId))
+              .map((line) => ({
+                name: line.name,
+                qty: line.qty,
+                weight: line.weight,
+                unit: line.sellingUnitName ?? null,
+              })),
+            // Fallback only — the confirmation page prefers the server's
+            // recorded pricingSummary below.
             total,
+            pricingSummary: result.pricing_summary ?? null,
+            skipped: skippedNames,
           }),
         );
       } catch {
@@ -231,6 +258,7 @@ export default function CheckoutView({ recommendPool }: { recommendPool: Product
                       <div className="summary-item-name">{line.name}</div>
                       <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
                         Rs. {line.price} × {line.qty}
+                        {line.sellingUnitName ? ` ${line.sellingUnitName}` : ""}
                         {line.weight ? ` · ${line.weight} ${line.weightUnitLabel || "kg"}` : ""}
                       </div>
                       {quoted && hasDiscount(quoted) && quoted.offer_title && (
@@ -278,13 +306,20 @@ export default function CheckoutView({ recommendPool }: { recommendPool: Product
               <span>{quote ? `Rs. ${quote.total}` : `Rs. ${localTotal.toFixed(2)}`}</span>
             </div>
 
+            {hasLineError && (
+              <div className="quote-login-notice">
+                <i className="fas fa-circle-exclamation" />{" "}
+                <Link href="/cart">Some items have a problem — fix them in your cart to place the order</Link>
+              </div>
+            )}
+
             {error && (
               <div className="coupon-msg error" style={{ marginTop: 14 }}>
                 <i className="fas fa-exclamation-circle" /> {error}
               </div>
             )}
 
-            <button type="submit" form="checkoutForm" className="btn-place-order" disabled={submitting}>
+            <button type="submit" form="checkoutForm" className="btn-place-order" disabled={submitting || hasLineError}>
               <i className={submitting ? "fas fa-spinner fa-spin" : "fas fa-check-circle"} />{" "}
               {submitting ? "Placing Order…" : <>Place Order — Rs. {quote ? quote.total : Math.round(localTotal)}</>}
             </button>

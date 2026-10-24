@@ -217,6 +217,7 @@ export default function CartView({ recommendPool }: { recommendPool: Product[] }
                                 −
                               </button>
                               <span className="qty-num">{line.qty}</span>
+                              {line.sellingUnitName && <span className="qty-unit">{line.sellingUnitName}</span>}
                               <button
                                 type="button"
                                 className="qty-btn"
@@ -276,6 +277,7 @@ export default function CartView({ recommendPool }: { recommendPool: Product[] }
                       <div className="summary-row" key={line.lineKey}>
                         <span>
                           {line.name} × {line.qty}
+                          {line.sellingUnitName ? ` ${line.sellingUnitName}` : ""}
                         </span>
                         <span>{quoted ? `Rs. ${quoted.final_price}` : money(lineSubtotal(line))}</span>
                       </div>

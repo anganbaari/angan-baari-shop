@@ -1,4 +1,12 @@
-import type { CartQuote, Category, OffersResponse, PaginatedResponse, Product } from "./types";
+import type {
+  CartQuote,
+  Category,
+  OffersResponse,
+  OrderLineError,
+  PaginatedResponse,
+  PricingSummary,
+  Product,
+} from "./types";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://anganbaari.pythonanywhere.com/api/v1";
@@ -9,13 +17,23 @@ export interface OrderPayload {
   phone: string;
   address: string;
   message: string;
-  cart: { product_id: number; qty: number; weight: string | null; variant_id: number | null }[];
+  cart: {
+    product_id: number;
+    qty: number;
+    weight: string | null;
+    variant_id: number | null;
+    selling_unit_id: number | null;
+  }[];
 }
 
 export interface OrderCreatedResponse {
   status: string;
   order_number: string;
   id: number;
+  /** What the server recorded (offer prices included). */
+  pricing_summary?: PricingSummary;
+  /** Lines the server skipped; the order itself was still placed. */
+  errors?: OrderLineError[];
 }
 
 /**
@@ -260,6 +278,7 @@ export interface QuoteLineRequest {
   weight: string | null;
   quantity: number;
   variant_id: number | null;
+  selling_unit_id: number | null;
 }
 
 /** POST /cart/quote/ — public, token optional. The server prices every line

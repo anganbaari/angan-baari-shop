@@ -9,6 +9,7 @@ import { getCardPriceLines } from "@/lib/pricing";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { wishlistToggle } from "@/lib/profile";
+import QuantityPopup from "./QuantityPopup";
 
 /**
  * Ported from shop.html's .p-card: the whole card navigates to the product
@@ -36,7 +37,21 @@ export default function ProductCard({
   const priceLines = getCardPriceLines(product);
   const unavailableLabel = product.season ? "Out of Season" : "Out of Stock";
 
+  const [popupOpen, setPopupOpen] = useState(false);
+
+  function flashAdded() {
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 1400);
+    onToast?.(`${product.name} added to cart`);
+  }
+
   function handleAdd() {
+    // Weighed and counted products ask "how much?" first; individual
+    // animals (fixed_weight) keep the one-tap add.
+    if (product.pricing_mode !== "fixed_weight") {
+      setPopupOpen(true);
+      return;
+    }
     const variant = availableVariants.find((v) => v.id === selectedVariantId);
     addItem(product, { variant: variant ?? null });
     setAdded(true);
@@ -69,6 +84,17 @@ export default function ProductCard({
   }
 
   return (
+    <>
+    {popupOpen && (
+      <QuantityPopup
+        product={product}
+        onClose={() => setPopupOpen(false)}
+        onAdd={(options) => {
+          addItem(product, options);
+          flashAdded();
+        }}
+      />
+    )}
     <div
       className="p-card"
       onClick={() => router.push(`/product/${product.slug}`)}
@@ -181,5 +207,6 @@ export default function ProductCard({
         </div>
       </div>
     </div>
+    </>
   );
 }
