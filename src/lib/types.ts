@@ -99,6 +99,8 @@ export interface DiscountOffer {
 export interface ComboBundleItem {
   name: string;
   quantity: string;
+  /** e.g. "kg", "dozen". Absent on older API responses. */
+  unit?: string | null;
 }
 
 export interface ComboBundle {

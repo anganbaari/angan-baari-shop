@@ -248,7 +248,7 @@ export default function OffersView({
                         <div className="ofr-bundle-item" key={i}>
                           <i className="fas fa-check-circle" />
                           <span className="ofr-bundle-item-name">{item.name}</span>
-                          <span className="ofr-bundle-item-qty">{fmt(item.quantity)}</span>
+                          <span className="ofr-bundle-item-qty">{fmt(item.quantity)}{item.unit ? ` ${item.unit}` : ""}</span>
                         </div>
                       ))}
                     </div>

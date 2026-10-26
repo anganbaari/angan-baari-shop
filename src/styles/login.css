@@ -170,9 +170,7 @@
         .pw-toggle:hover { color: var(--moss); background: var(--mist); }
         .pw-toggle:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
 
-        .field-row { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 20px; }
-        .remember-me { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; color: var(--text-muted); cursor: pointer; user-select: none; }
-        .remember-me input { accent-color: var(--moss); width: 15px; height: 15px; cursor: pointer; }
+        .field-row { display: flex; align-items: center; justify-content: flex-end; margin: -6px 0 20px; }
         .forgot-link { font-size: 0.82rem; color: var(--moss); font-weight: 600; text-decoration: none; }
         .forgot-link:hover { text-decoration: underline; }
 

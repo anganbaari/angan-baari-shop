@@ -59,7 +59,6 @@ export default function LoginView() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -73,11 +72,6 @@ export default function LoginView() {
     try {
       const result = await loginRequest({ email, password });
       storeLogin(result.token, result.user);
-      // "Remember me" has no session-expiry equivalent for a token (tokens
-      // don't expire on their own) — the reference's version only ever
-      // affected Django's session cookie lifetime, so there's nothing to
-      // carry over here beyond accepting the checkbox visually.
-      void rememberMe;
       const next = searchParams.get("next");
       router.push(next || "/");
     } catch (err) {
@@ -186,10 +180,6 @@ export default function LoginView() {
             </div>
 
             <div className="field-row">
-              <label className="remember-me">
-                <input type="checkbox" name="remember_me" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
-                Remember me
-              </label>
               <Link href="/forgot-password" className="forgot-link">
                 Forgot password?
               </Link>
