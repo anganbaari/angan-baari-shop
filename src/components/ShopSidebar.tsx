@@ -75,7 +75,7 @@ export default function ShopSidebar({
       <div className="sidebar-box">
         <span className="sidebar-title">Contact Us</span>
         <a
-          href="https://wa.me/9779821025084"
+          href="https://wa.me/9779821497981"
           target="_blank"
           rel="noopener noreferrer"
           style={{

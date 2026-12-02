@@ -327,7 +327,7 @@ export default function ProductDetailView({
                   {added ? "Added to Cart" : "Add to Cart"}
                 </button>
                 <a
-                  href={`https://wa.me/9779821025084?text=${encodeURIComponent(whatsappMessage)}`}
+                  href={`https://wa.me/9779821497981?text=${encodeURIComponent(whatsappMessage)}`}
                   className="btn-wa-product"
                   target="_blank"
                   rel="noopener noreferrer"

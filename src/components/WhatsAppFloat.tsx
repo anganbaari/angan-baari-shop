@@ -6,7 +6,7 @@
 export default function WhatsAppFloat({ message }: { message: string }) {
   return (
     <a
-      href={`https://wa.me/9779821025084?text=${encodeURIComponent(message)}`}
+      href={`https://wa.me/9779821497981?text=${encodeURIComponent(message)}`}
       className="float-wa"
       target="_blank"
       rel="noopener noreferrer"

@@ -152,7 +152,7 @@ export default function OrderConfirmationPage() {
         </p>
 
         <a
-          href={`https://wa.me/9779821025084?text=${encodeURIComponent(
+          href={`https://wa.me/9779821497981?text=${encodeURIComponent(
             `Hello Angan Baari! I just placed an order ${order.orderNumber} and want to confirm.`,
           )}`}
           className="btn-whatsapp"

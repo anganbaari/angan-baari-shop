@@ -259,7 +259,7 @@ export default function OffersView({
                     </div>
                     {ends && <div className="ofr-ends">Ends on {ends}</div>}
                     <a
-                      href={`https://wa.me/9779821025084?text=${encodeURIComponent(bundle.whatsapp_message)}`}
+                      href={`https://wa.me/9779821497981?text=${encodeURIComponent(bundle.whatsapp_message)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="ofr-btn-bundle"
