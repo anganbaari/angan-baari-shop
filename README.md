@@ -29,8 +29,19 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Production** is the OVH VPS at <https://shop.anganbaari.com>. The app is built with `NEXT_PUBLIC_API_BASE_URL=https://anganbaari.com/api/v1` and run by systemd (`anganbaari-shop.service`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Vercel is a fallback only and is to be retired.** Do not treat it as production.
+
+### Deploy steps on the VPS
+
+```bash
+git pull
+npm ci
+NEXT_PUBLIC_API_BASE_URL=https://anganbaari.com/api/v1 npm run build
+sudo systemctl restart anganbaari-shop
+```
+
+`NEXT_PUBLIC_API_BASE_URL` is inlined at build time, so it must be set for `npm run build`; changing it later requires a rebuild.
