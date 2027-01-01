@@ -29,11 +29,19 @@ function readStored(): AuthState {
   try {
     const raw = window.localStorage.getItem(AUTH_KEY);
     if (!raw) return EMPTY_STATE;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.token === "string" && parsed.user) {
-      return { token: parsed.token, user: parsed.user };
-    }
-    return EMPTY_STATE;
+    const parsed: unknown = JSON.parse(raw);
+    // Validate the whole shape, not just the token: a corrupt or legacy
+    // entry whose `user` isn't really an AuthUser would otherwise flow
+    // into components that read user.name/user.email unchecked. Rebuild
+    // from known fields only; anything malformed reads as logged out.
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return EMPTY_STATE;
+    const { token, user } = parsed as Record<string, unknown>;
+    if (typeof token !== "string" || token === "") return EMPTY_STATE;
+    if (typeof user !== "object" || user === null || Array.isArray(user)) return EMPTY_STATE;
+    const { id, name, email } = user as Record<string, unknown>;
+    if (typeof id !== "number" || !Number.isInteger(id)) return EMPTY_STATE;
+    if (typeof name !== "string" || typeof email !== "string") return EMPTY_STATE;
+    return { token, user: { id, name, email } };
   } catch {
     return EMPTY_STATE;
   }
@@ -120,6 +128,21 @@ export function login(token: string, user: AuthUser) {
 export function updateUser(user: AuthUser) {
   if (!state.token) return;
   state = { token: state.token, user };
+  persist();
+  emit();
+}
+
+/** Drops the local session after the API rejects the token (401 — revoked,
+ * e.g. by a password reset, or otherwise no longer valid). Unlike logout()
+ * there's no server call: the token is already dead server-side. The
+ * token check guards a race where a fresh login replaced the session
+ * while the rejected request was still in flight — only the exact token
+ * that was rejected gets cleared. Clearing state is also what sends
+ * route-protected pages back to /login (ProfileView watches isLoggedIn)
+ * and flips the rest of the UI to its logged-out form. */
+export function expireSession(rejectedToken: string) {
+  if (state.token !== rejectedToken) return;
+  state = EMPTY_STATE;
   persist();
   emit();
 }

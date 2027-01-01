@@ -38,6 +38,20 @@ const subscribeNoop = () => () => {};
 const SERVER_GREETING: Greeting = { text: "", icon: "fa-sun" };
 const getServerGreeting = (): Greeting => SERVER_GREETING;
 
+/** Only same-site paths may be honoured as the post-login destination.
+ * `?next=` is attacker-controllable (a login link can be shared), so an
+ * absolute URL, a protocol-relative "//evil.example", or a backslash
+ * variant ("/\evil.example", which browsers normalise to "//…") must
+ * never reach router.push — that's an open redirect to a phishing page
+ * right after a genuine login. Control characters/whitespace are rejected
+ * too, since URL parsers strip some of them ("/\t/evil.example"). */
+function safeNextPath(next: string | null): string {
+  if (!next) return "/";
+  if (!next.startsWith("/") || next.startsWith("//")) return "/";
+  if (next.includes("\\") || /[\u0000-\u0020\u007f]/.test(next)) return "/";
+  return next;
+}
+
 /**
  * Ported from reference/login.html's .auth-shell layout. Two deliberate
  * omissions from the reference, both because this app already has a
@@ -72,8 +86,7 @@ export default function LoginView() {
     try {
       const result = await loginRequest({ email, password });
       storeLogin(result.token, result.user);
-      const next = searchParams.get("next");
-      router.push(next || "/");
+      router.push(safeNextPath(searchParams.get("next")));
     } catch (err) {
       setErrors(err instanceof ApiValidationError ? err.messages : ["Something went wrong. Please try again."]);
       setSubmitting(false);
