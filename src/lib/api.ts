@@ -213,13 +213,24 @@ export function confirmPasswordReset(payload: {
  * it's only ever loaded at the moment a client component actually calls
  * this function. */
 export async function authFetch(path: string, options: RequestInit = {}): Promise<Response> {
-  const { getToken } = await import("./auth");
+  const { getToken, expireSession } = await import("./auth");
   const token = getToken();
   const headers = new Headers(options.headers);
   if (token) {
     headers.set("Authorization", `Token ${token}`);
   }
-  return fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  // A 401 to a request that carried a token means that token is dead
+  // (revoked/expired) — drop the local session so the UI stops presenting
+  // as logged in and protected pages redirect to /login, instead of every
+  // later call failing the same way. Callers still see the 401 response
+  // itself (fetchOptionalAuth retries as guest; profile.ts throws
+  // ApiSessionError), so their existing handling is unchanged. A 401 with
+  // no token sent just means "never logged in" — nothing to clear.
+  if (response.status === 401 && token) {
+    expireSession(token);
+  }
+  return response;
 }
 
 async function fetchAllPages<T>(url: string): Promise<T[]> {

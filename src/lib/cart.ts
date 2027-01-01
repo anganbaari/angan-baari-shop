@@ -194,12 +194,93 @@ const EMPTY_STATE: CartState = { items: [], saved: [], hydrated: false };
 let state: CartState = EMPTY_STATE;
 const listeners = new Set<() => void>();
 
+const PRICING_MODES: readonly PricingMode[] = ["variable_weight", "fixed_quantity", "fixed_weight"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStringOrNull(value: unknown): value is string | null {
+  return typeof value === "string" || value === null;
+}
+
+function isIdOrNull(value: unknown): value is number | null {
+  return value === null || (typeof value === "number" && Number.isInteger(value));
+}
+
+/** A numeric string as the API serialises decimals ("250.00"); empty or
+ * non-numeric strings would silently price a line at 0, so they fail. */
+function isNumericString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value));
+}
+
+/** Validates one stored line field by field and rebuilds it from known
+ * fields only. localStorage is untrusted input — a corrupt, hand-edited,
+ * or legacy entry must be dropped, not cast to CartLine[] and left to
+ * crash cart rendering (or price at NaN) later. Returns null to drop. */
+function parseStoredLine(value: unknown): CartLine | null {
+  if (!isRecord(value)) return null;
+  const {
+    lineKey,
+    productId,
+    slug,
+    name,
+    price,
+    priceUnit,
+    image,
+    qty,
+    weight,
+    pricingMode,
+    weightStep,
+    weightUnitLabel,
+    variantId,
+    sellingUnitId,
+    sellingUnitName,
+  } = value;
+
+  if (typeof lineKey !== "string" || lineKey === "") return null;
+  if (typeof productId !== "number" || !Number.isInteger(productId)) return null;
+  if (typeof slug !== "string" || typeof name !== "string") return null;
+  if (!isNumericString(price) || typeof priceUnit !== "string") return null;
+  if (!isStringOrNull(image)) return null;
+  if (typeof qty !== "number" || !Number.isFinite(qty) || qty <= 0) return null;
+  if (weight !== null && !isNumericString(weight)) return null;
+  if (typeof pricingMode !== "string" || !PRICING_MODES.includes(pricingMode as PricingMode)) return null;
+  if (!isStringOrNull(weightStep) || !isStringOrNull(weightUnitLabel)) return null;
+  if (!isIdOrNull(variantId)) return null;
+  // Optional: absent on lines saved before selling units existed.
+  if (sellingUnitId !== undefined && !isIdOrNull(sellingUnitId)) return null;
+  if (sellingUnitName !== undefined && !isStringOrNull(sellingUnitName)) return null;
+
+  return {
+    lineKey,
+    productId,
+    slug,
+    name,
+    price,
+    priceUnit,
+    image,
+    qty,
+    weight,
+    pricingMode: pricingMode as PricingMode,
+    weightStep,
+    weightUnitLabel,
+    variantId,
+    sellingUnitId: sellingUnitId ?? null,
+    sellingUnitName: sellingUnitName ?? null,
+  };
+}
+
 function readStored(key: string): CartLine[] {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CartLine[]) : [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry) => {
+      const line = parseStoredLine(entry);
+      return line ? [line] : [];
+    });
   } catch {
     return [];
   }
