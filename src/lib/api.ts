@@ -7,9 +7,7 @@ import type {
   PricingSummary,
   Product,
 } from "./types";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://anganbaari.pythonanywhere.com/api/v1";
+import { API_BASE_URL } from "./site";
 
 export interface OrderPayload {
   name: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { API_BASE_URL } from "./site";
 
 export interface AuthUser {
   id: number;
@@ -159,8 +160,6 @@ export async function logout() {
 
   if (!token) return;
   try {
-    const API_BASE_URL =
-      process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://anganbaari.pythonanywhere.com/api/v1";
     await fetch(`${API_BASE_URL}/auth/logout/`, {
       method: "POST",
       headers: { Authorization: `Token ${token}` },

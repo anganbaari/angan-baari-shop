@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
-
-const MAIN_SITE_URL = "https://anganbaari.pythonanywhere.com";
+import { MAIN_SITE_URL } from "@/lib/site";
 
 type NavCell = {
   key: string;
